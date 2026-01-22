@@ -1,0 +1,130 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountType {
+  ADMIN
+  USER
+}
+
+enum TokenType {
+  ACCESS
+  REFRESH
+  RESET_PASSWORD
+  VERIFY_EMAIL
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum Status{
+  PRESENT
+  ABSENT
+  LATE
+}
+
+enum LocationStatus{
+  INSIDE_OFFICE
+  OUTSIDE_OFFICE
+}
+
+enum RequestStatus{
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id              String      @id @default(auto()) @map("_id") @db.ObjectId
+  fullName        String
+  email           String      @unique
+  phone           String?
+  password        String?
+  dateOfBirth     DateTime?
+  gender          Gender?
+  currentCity     String?
+  profilePic      String?
+  accountType     AccountType @default(USER)
+  isEmailVerified Boolean     @default(false)
+  refreshToken    String?
+  isActive        Boolean     @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  attendence      Attendence[]  
+  leave_entitlements  Leave_entitlements[]
+  leave_requests  Leave_requests[]
+}
+
+model Attendence{
+  id              String      @id @default(auto()) @map("_id") @db.ObjectId
+  imagePath       String
+  location        Json
+  userId          String
+  createdAt       DateTime @default(now())
+  user            User @relation(fields:[userId],references:[id] )
+  status          Status
+  locationStatus  LocationStatus
+  is_available_on_weekend       Json?
+  is_available_on_holiday       Json?
+}
+
+model LeaveType{
+  id      String @id @default(auto()) @map("_id") @db.ObjectId
+  type    String
+  description String?
+  max_consecutive_days Int?
+  createdAt DateTime @default(now())
+  leave_entitlements Leave_entitlements[]
+}
+
+model Leave_entitlements{
+  id  String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String
+  leave_type_id String
+  total_leaves Int
+  used_leaves Int @default(0)
+  remaining_leaves Int
+  under_process Int @default(0)
+  user User @relation(fields:[userId],references:[id])
+  leaveType LeaveType @relation(fields:[leave_type_id],references:[id])
+  createdAt DateTime @default(now())
+  leave_requests Leave_requests[]
+}
+
+model Leave_requests{
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String
+  leave_entitlements_id String
+  request_status RequestStatus @default(PENDING)
+  createdAt DateTime @default(now())
+  from DateTime
+  to  DateTime
+  reason String
+  user User @relation(fields:[userId],references:[id])
+  leave_entitlements Leave_entitlements @relation(fields:[leave_entitlements_id],references:[id])
+}
+
+model PublicHoliday{
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+  name String 
+  description String?
+  date DateTime   @unique @db.Date
+  createdAt DateTime @default(now())
+  updateAt DateTime @default(now())
+}
+
