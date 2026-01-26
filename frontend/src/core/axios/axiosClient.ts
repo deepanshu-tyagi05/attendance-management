@@ -1,7 +1,7 @@
 import axios from "axios";
 
 // 👇 NESTJS BACKEND URL (NOT Next.js)
-const BASE_URL = "http://localhost:3001"; 
+const BASE_URL = "http://localhost:"; 
 
 const axiosClient = axios.create({
   baseURL: BASE_URL,
